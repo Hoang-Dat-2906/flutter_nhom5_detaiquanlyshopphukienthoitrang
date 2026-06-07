@@ -37,26 +37,46 @@ class CartItem extends Equatable {
 }
 
 class CartState extends Equatable {
-  const CartState({required this.items});
+  const CartState({
+    required this.items,
+    required this.selectedItemIds,
+  });
 
-  factory CartState.initial() => const CartState(items: {});
+  factory CartState.initial() => const CartState(items: {}, selectedItemIds: {});
 
   final Map<String, CartItem> items;
+  final Set<String> selectedItemIds;
 
   List<CartItem> get itemList => items.values.toList(growable: false);
 
   double get total =>
-      items.values.fold<double>(0, (sum, item) => sum + item.lineTotal);
+      selectedItemIds.fold<double>(0, (sum, id) {
+        final item = items[id];
+        if (item != null) return sum + item.lineTotal;
+        return sum;
+      });
 
   int get itemCount =>
-      items.values.fold<int>(0, (sum, item) => sum + item.quantity);
+      selectedItemIds.fold<int>(0, (sum, id) {
+        final item = items[id];
+        if (item != null) return sum + item.quantity;
+        return sum;
+      });
 
-  CartState copyWith({Map<String, CartItem>? items}) {
-    return CartState(items: items ?? this.items);
+  bool get isAllSelected => items.isNotEmpty && selectedItemIds.length == items.length;
+
+  CartState copyWith({
+    Map<String, CartItem>? items,
+    Set<String>? selectedItemIds,
+  }) {
+    return CartState(
+      items: items ?? this.items,
+      selectedItemIds: selectedItemIds ?? this.selectedItemIds,
+    );
   }
 
   @override
-  List<Object?> get props => [items];
+  List<Object?> get props => [items, selectedItemIds];
 }
 
 class CartCubit extends Cubit<CartState> {
@@ -79,7 +99,9 @@ class CartCubit extends Cubit<CartState> {
             selectedColor: color,
             selectedSize: size,
           );
-    emit(state.copyWith(items: current));
+    final currentSelected = Set<String>.from(state.selectedItemIds);
+    currentSelected.add(product.id);
+    emit(state.copyWith(items: current, selectedItemIds: currentSelected));
   }
 
   void increment(String productId) {
@@ -102,16 +124,44 @@ class CartCubit extends Cubit<CartState> {
 
     if (item.quantity <= 1) {
       current.remove(productId);
+      final currentSelected = Set<String>.from(state.selectedItemIds)..remove(productId);
+      emit(state.copyWith(items: current, selectedItemIds: currentSelected));
     } else {
       current[productId] = item.copyWith(quantity: item.quantity - 1);
+      emit(state.copyWith(items: current));
     }
-
-    emit(state.copyWith(items: current));
   }
 
   void remove(String productId) {
     final current = Map<String, CartItem>.from(state.items)..remove(productId);
-    emit(state.copyWith(items: current));
+    final currentSelected = Set<String>.from(state.selectedItemIds)..remove(productId);
+    emit(state.copyWith(items: current, selectedItemIds: currentSelected));
+  }
+
+  void removeSelectedItems() {
+    final current = Map<String, CartItem>.from(state.items);
+    for (final id in state.selectedItemIds) {
+      current.remove(id);
+    }
+    emit(state.copyWith(items: current, selectedItemIds: {}));
+  }
+
+  void toggleItemSelection(String productId) {
+    final currentSelected = Set<String>.from(state.selectedItemIds);
+    if (currentSelected.contains(productId)) {
+      currentSelected.remove(productId);
+    } else {
+      currentSelected.add(productId);
+    }
+    emit(state.copyWith(selectedItemIds: currentSelected));
+  }
+
+  void toggleSelectAll() {
+    if (state.isAllSelected) {
+      emit(state.copyWith(selectedItemIds: {}));
+    } else {
+      emit(state.copyWith(selectedItemIds: Set<String>.from(state.items.keys)));
+    }
   }
 
   void clear() => emit(CartState.initial());

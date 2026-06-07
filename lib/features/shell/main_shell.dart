@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+
+import '../cart/presentation/cubit/cart_cubit.dart';
 
 class MainShell extends StatelessWidget {
   const MainShell({super.key, required this.child});
@@ -28,6 +31,7 @@ class MainShell extends StatelessWidget {
     final selectedIndex = _destinationIndex(context);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final cartItemCount = context.watch<CartCubit>().state.items.length;
 
     return Scaffold(
       body: child,
@@ -65,6 +69,8 @@ class MainShell extends StatelessWidget {
                       isSelected: selectedIndex == 0,
                       onTap: () => context.go('/cart'),
                       label: 'Giỏ hàng',
+                      badgeCount: cartItemCount > 0 ? cartItemCount : null,
+                      showDot: false,
                     ),
                     _buildNavItem(
                       context,
@@ -168,6 +174,8 @@ class MainShell extends StatelessWidget {
     required bool isSelected,
     required VoidCallback onTap,
     required String label,
+    int? badgeCount,
+    bool showDot = true,
   }) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
@@ -209,24 +217,40 @@ class MainShell extends StatelessWidget {
                         ]
                       : [],
                 ),
-                child: Icon(
-                  isSelected ? activeIcon : icon,
-                  color: isSelected
-                      ? const Color(0xFFC6A15B)
-                      : (isDark ? Colors.grey[400]! : Colors.grey[600]!),
-                  size: 20,
-                ),
+                child: badgeCount != null
+                    ? Badge(
+                        label: Text(
+                          badgeCount.toString(),
+                          style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
+                        ),
+                        backgroundColor: const Color(0xFFEE4D2D),
+                        child: Icon(
+                          isSelected ? activeIcon : icon,
+                          color: isSelected
+                              ? const Color(0xFFC6A15B)
+                              : (isDark ? Colors.grey[400]! : Colors.grey[600]!),
+                          size: 20,
+                        ),
+                      )
+                    : Icon(
+                        isSelected ? activeIcon : icon,
+                        color: isSelected
+                            ? const Color(0xFFC6A15B)
+                            : (isDark ? Colors.grey[400]! : Colors.grey[600]!),
+                        size: 20,
+                      ),
               ),
               const SizedBox(height: 3),
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                width: isSelected ? 4 : 0,
-                height: 4,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFC6A15B),
-                  shape: BoxShape.circle,
+              if (showDot)
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  width: isSelected ? 4 : 0,
+                  height: 4,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFC6A15B),
+                    shape: BoxShape.circle,
+                  ),
                 ),
-              ),
             ],
           ),
         ),

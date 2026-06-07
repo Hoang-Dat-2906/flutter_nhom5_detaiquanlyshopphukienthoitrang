@@ -323,12 +323,6 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                                     onPressed: isAdminViewingAsUser
                                         ? null
                                         : () {
-                                            if (!AuthGuard.requireLogin(
-                                              context,
-                                            )) {
-                                              return;
-                                            }
-
                                             context
                                                 .read<CartCubit>()
                                                 .addProduct(
@@ -337,15 +331,6 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                                                   size: _selectedSize,
                                                 );
 
-                                            ScaffoldMessenger.of(
-                                              context,
-                                            ).showSnackBar(
-                                              const SnackBar(
-                                                content: Text(
-                                                  'Đã thêm vào giỏ hàng',
-                                                ),
-                                              ),
-                                            );
                                             ScaffoldMessenger.of(
                                               context,
                                             ).showSnackBar(
