@@ -42,6 +42,7 @@ class _LoginPageState extends State<LoginPage> {
       if (!mounted) return;
       context.read<AuthCubit>().login(
         displayName: result.displayName,
+        email: _emailController.text,
         role: result.role,
       );
       context.go('/home');

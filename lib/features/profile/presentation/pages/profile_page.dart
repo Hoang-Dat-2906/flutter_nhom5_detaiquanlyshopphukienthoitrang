@@ -6,8 +6,11 @@ import '../../../../core/services/device_service.dart';
 import '../../../../core/widgets/base_screen.dart';
 
 import 'package:flutter_bloc/flutter_bloc.dart';
-import '../../../auth/presentation/cubit/auth_cubit.dart';
+import '../../../auth/presentation/cubit/auth_cubit.dart'
+    show AuthCubit, UserRole;
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:permission_handler/permission_handler.dart';
 
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
@@ -18,19 +21,73 @@ class ProfilePage extends StatefulWidget {
 
 class _ProfilePageState extends State<ProfilePage> {
   final _deviceService = const DeviceService();
+  final ImagePicker _picker = ImagePicker();
   String? _avatarPath;
   List<ContactEntry> _contacts = const [];
   bool _loading = false;
 
-  Future<void> _captureAvatar() async {
-    setState(() => _loading = true);
-    final avatarPath = await _deviceService.captureAvatar();
-    if (mounted) {
+  Future<void> _pickImage(ImageSource source) async {
+    PermissionStatus status;
+
+    if (source == ImageSource.camera) {
+      status = await Permission.camera.request();
+    } else {
+      status = await Permission.photos.request();
+    }
+
+    if (!status.isGranted) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              source == ImageSource.camera
+                  ? 'Cần cấp quyền Camera'
+                  : 'Cần cấp quyền truy cập thư viện',
+            ),
+          ),
+        );
+      }
+      return;
+    }
+
+    final XFile? image = await _picker.pickImage(
+      source: source,
+      imageQuality: 80,
+    );
+
+    if (image != null && mounted) {
       setState(() {
-        _avatarPath = avatarPath;
-        _loading = false;
+        _avatarPath = image.path;
       });
     }
+  }
+
+  void _showImagePickerOptions() {
+    showModalBottomSheet(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.camera_alt),
+              title: const Text('Chụp ảnh'),
+              onTap: () {
+                Navigator.pop(context);
+                _pickImage(ImageSource.camera);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: const Text('Chọn từ thư viện'),
+              onTap: () {
+                Navigator.pop(context);
+                _pickImage(ImageSource.gallery);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _loadContacts() async {
@@ -95,57 +152,146 @@ class _ProfilePageState extends State<ProfilePage> {
 
     // ✅ ĐÃ LOGIN → GIỮ NGUYÊN CODE CŨ CỦA BẠN
     return BaseScreen(
-      title: 'Hồ sơ',
+      title: 'Tài khoản',
       isLoading: _loading,
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: [
-          Center(
-            child: CircleAvatar(
-              radius: 52,
-              backgroundColor: Theme.of(
-                context,
-              ).colorScheme.surfaceContainerHighest,
-              backgroundImage: _avatarPath == null
-                  ? null
-                  : FileImage(File(_avatarPath!)),
-              child: _avatarPath == null
-                  ? const Icon(Icons.person, size: 42)
-                  : null,
+          // Header giống Shopee
+          Container(
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Colors.orange,
+              borderRadius: BorderRadius.circular(16),
             ),
-          ),
-          const SizedBox(height: 16),
+            child: Row(
+              children: [
+                GestureDetector(
+                  onTap: _showImagePickerOptions,
+                  child: CircleAvatar(
+                    radius: 35,
+                    backgroundColor: Colors.white,
+                    backgroundImage: _avatarPath != null
+                        ? FileImage(File(_avatarPath!))
+                        : null,
+                    child: _avatarPath == null
+                        ? const Icon(
+                            Icons.person,
+                            size: 35,
+                            color: Colors.orange,
+                          )
+                        : null,
+                  ),
+                ),
 
-          FilledButton.icon(
-            onPressed: _captureAvatar,
-            icon: const Icon(Icons.camera_alt_outlined),
-            label: const Text('Chụp avatar bằng camera'),
-          ),
+                const SizedBox(width: 16),
 
-          const SizedBox(height: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        auth.displayName ?? 'Người dùng',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
 
-          OutlinedButton.icon(
-            onPressed: _loadContacts,
-            icon: const Icon(Icons.contacts_outlined),
-            label: const Text('Mời bạn bè từ danh bạ'),
+                      Text(
+                        auth.role == UserRole.admin
+                            ? 'Quản trị viên'
+                            : 'Khách hàng',
+                        style: const TextStyle(color: Colors.white70),
+                      ),
+                    ],
+                  ),
+                ),
+
+                IconButton(
+                  onPressed: _showImagePickerOptions,
+                  icon: const Icon(Icons.camera_alt, color: Colors.white),
+                ),
+              ],
+            ),
           ),
 
           const SizedBox(height: 24),
 
-          if (_contacts.isNotEmpty)
-            Text('Danh bạ', style: Theme.of(context).textTheme.titleLarge),
+          const Text(
+            'Đơn hàng của tôi',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+          _buildMenu(Icons.favorite_border, 'Sản phẩm yêu thích', () {}),
+          _buildMenu(Icons.shopping_bag_outlined, 'Lịch sử đơn hàng', () {}),
+          _buildMenu(
+            Icons.discount_outlined,
+            'Kho voucher',
+            () => context.push('/my-vouchers'),
+          ),
 
-          const SizedBox(height: 8),
+          _buildMenu(
+            Icons.rate_review_outlined,
+            'Lịch sử bình luận',
+            () => context.push('/my-reviews'),
+          ),
+          _buildMenu(
+            Icons.history_outlined,
+            'Sản phẩm đã xem',
+            () => context.push('/view-history'),
+          ),
+          _buildMenu(
+            Icons.description_outlined,
+            'Điều khoản & Chính sách',
+            () => context.push('/privacy-policy'),
+          ),
 
-          ..._contacts.map(
-            (contact) => Card(
-              child: ListTile(
-                title: Text(contact.displayName),
-                subtitle: Text(contact.phoneNumber),
+          const SizedBox(height: 20),
+
+          const Text(
+            'Tài khoản',
+            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          ),
+
+          _buildMenu(Icons.contacts_outlined, 'Mời bạn bè', _loadContacts),
+
+          _buildMenu(Icons.settings_outlined, 'Cài đặt', () {}),
+
+          _buildMenu(Icons.logout, 'Đăng xuất', () {
+            context.read<AuthCubit>().logout();
+          }),
+
+          if (_contacts.isNotEmpty) ...[
+            const SizedBox(height: 24),
+
+            const Text(
+              'Danh bạ',
+              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            ),
+
+            ..._contacts.map(
+              (contact) => Card(
+                child: ListTile(
+                  title: Text(contact.displayName),
+                  subtitle: Text(contact.phoneNumber),
+                ),
               ),
             ),
-          ),
+          ],
         ],
+      ),
+    );
+  }
+
+  Widget _buildMenu(IconData icon, String title, VoidCallback onTap) {
+    return Card(
+      margin: const EdgeInsets.symmetric(vertical: 4),
+      child: ListTile(
+        leading: Icon(icon),
+        title: Text(title),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: onTap,
       ),
     );
   }
