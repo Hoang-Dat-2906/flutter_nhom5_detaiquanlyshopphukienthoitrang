@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../../features/auth/presentation/cubit/auth_cubit.dart';
 import '../../features/cart/presentation/pages/cart_page.dart';
+import '../../features/cart/presentation/pages/checkout_page.dart';
 import '../../features/admin/presentation/pages/admin_page.dart';
 import '../../features/admin/presentation/pages/admin_edit_product_page.dart';
 import '../../features/admin/presentation/pages/admin_inventory_page.dart';
@@ -72,13 +73,19 @@ GoRouter buildAppRouter({required AuthCubit authCubit}) {
         path: '/admin/revenue',
         builder: (context, state) => const AdminRevenuePage(),
       ),
+      GoRoute(
+        path: '/cart/checkout',
+        builder: (context, state) => const CheckoutPage(),
+      ),
       ShellRoute(
         builder: (context, state, child) => MainShell(child: child),
         routes: [
           GoRoute(
             path: '/home',
             builder: (context, state) {
-              final isOffline = state.extra is bool ? state.extra as bool : false;
+              final isOffline = state.extra is bool
+                  ? state.extra as bool
+                  : false;
               return HomePage(
                 products: catalogRepository.getProducts(),
                 isOffline: isOffline,

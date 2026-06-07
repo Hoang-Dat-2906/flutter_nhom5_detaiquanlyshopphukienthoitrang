@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
+
+import '../cart/presentation/cubit/cart_cubit.dart';
 
 class MainShell extends StatelessWidget {
   const MainShell({super.key, required this.child});
@@ -28,6 +31,7 @@ class MainShell extends StatelessWidget {
     final selectedIndex = _destinationIndex(context);
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
+    final cartItemCount = context.watch<CartCubit>().state.items.length;
 
     return Scaffold(
       body: child,
@@ -40,7 +44,9 @@ class MainShell extends StatelessWidget {
             color: isDark ? const Color(0xFF111111) : Colors.white,
             borderRadius: BorderRadius.circular(24),
             border: Border.all(
-              color: const Color(0xFFC6A15B).withValues(alpha: isDark ? 0.35 : 0.25),
+              color: const Color(
+                0xFFC6A15B,
+              ).withValues(alpha: isDark ? 0.35 : 0.25),
               width: 1.2,
             ),
             boxShadow: [
@@ -65,6 +71,8 @@ class MainShell extends StatelessWidget {
                       isSelected: selectedIndex == 0,
                       onTap: () => context.go('/cart'),
                       label: 'Giỏ hàng',
+                      badgeCount: cartItemCount > 0 ? cartItemCount : null,
+                      showDot: false,
                     ),
                     _buildNavItem(
                       context,
@@ -121,19 +129,29 @@ class MainShell extends StatelessWidget {
                                 )
                               : LinearGradient(
                                   colors: isDark
-                                      ? [const Color(0xFF252525), const Color(0xFF111111)]
-                                      : [const Color(0xFFE8E8E8), const Color(0xFFF5F5F5)],
+                                      ? [
+                                          const Color(0xFF252525),
+                                          const Color(0xFF111111),
+                                        ]
+                                      : [
+                                          const Color(0xFFE8E8E8),
+                                          const Color(0xFFF5F5F5),
+                                        ],
                                   begin: Alignment.topLeft,
                                   end: Alignment.bottomRight,
                                 ),
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: const Color(0xFFC6A15B).withValues(alpha: selectedIndex == 2 ? 0.8 : 0.4),
+                            color: const Color(
+                              0xFFC6A15B,
+                            ).withValues(alpha: selectedIndex == 2 ? 0.8 : 0.4),
                             width: 2.0,
                           ),
                           boxShadow: [
                             BoxShadow(
-                              color: const Color(0xFFC6A15B).withValues(alpha: selectedIndex == 2 ? 0.45 : 0.15),
+                              color: const Color(0xFFC6A15B).withValues(
+                                alpha: selectedIndex == 2 ? 0.45 : 0.15,
+                              ),
                               blurRadius: 16,
                               offset: const Offset(0, 6),
                             ),
@@ -145,8 +163,12 @@ class MainShell extends StatelessWidget {
                           ],
                         ),
                         child: Icon(
-                          selectedIndex == 2 ? Icons.home_rounded : Icons.home_outlined,
-                          color: selectedIndex == 2 ? const Color(0xFF111111) : const Color(0xFFC6A15B),
+                          selectedIndex == 2
+                              ? Icons.home_rounded
+                              : Icons.home_outlined,
+                          color: selectedIndex == 2
+                              ? const Color(0xFF111111)
+                              : const Color(0xFFC6A15B),
                           size: 24,
                         ),
                       ),
@@ -168,6 +190,8 @@ class MainShell extends StatelessWidget {
     required bool isSelected,
     required VoidCallback onTap,
     required String label,
+    int? badgeCount,
+    bool showDot = true,
   }) {
     final theme = Theme.of(context);
     final isDark = theme.brightness == Brightness.dark;
@@ -202,31 +226,54 @@ class MainShell extends StatelessWidget {
                   boxShadow: isSelected
                       ? [
                           BoxShadow(
-                            color: const Color(0xFFC6A15B).withValues(alpha: 0.1),
+                            color: const Color(
+                              0xFFC6A15B,
+                            ).withValues(alpha: 0.1),
                             blurRadius: 8,
                             offset: const Offset(0, 2),
                           ),
                         ]
                       : [],
                 ),
-                child: Icon(
-                  isSelected ? activeIcon : icon,
-                  color: isSelected
-                      ? const Color(0xFFC6A15B)
-                      : (isDark ? Colors.grey[400]! : Colors.grey[600]!),
-                  size: 20,
-                ),
+                child: badgeCount != null
+                    ? Badge(
+                        label: Text(
+                          badgeCount.toString(),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        backgroundColor: const Color(0xFFEE4D2D),
+                        child: Icon(
+                          isSelected ? activeIcon : icon,
+                          color: isSelected
+                              ? const Color(0xFFC6A15B)
+                              : (isDark
+                                    ? Colors.grey[400]!
+                                    : Colors.grey[600]!),
+                          size: 20,
+                        ),
+                      )
+                    : Icon(
+                        isSelected ? activeIcon : icon,
+                        color: isSelected
+                            ? const Color(0xFFC6A15B)
+                            : (isDark ? Colors.grey[400]! : Colors.grey[600]!),
+                        size: 20,
+                      ),
               ),
               const SizedBox(height: 3),
-              AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                width: isSelected ? 4 : 0,
-                height: 4,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFC6A15B),
-                  shape: BoxShape.circle,
+              if (showDot)
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  width: isSelected ? 4 : 0,
+                  height: 4,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFC6A15B),
+                    shape: BoxShape.circle,
+                  ),
                 ),
-              ),
             ],
           ),
         ),

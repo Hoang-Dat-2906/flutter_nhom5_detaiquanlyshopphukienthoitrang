@@ -1365,9 +1365,35 @@ class _ProductDetailPageState extends State<ProductDetailPage> {
                                           _variantStock <= 0 ||
                                               isAdminViewingAsUser
                                           ? null
-                                          : () => _handleAddToCart(
-                                              navigateToCart: true,
-                                            ),
+                                          : () {
+                                              if (!AuthGuard.requireLogin(
+                                                context,
+                                              )) {
+                                                return;
+                                              }
+
+                                              _validateAndNormalizeQuantity();
+                                              if (_quantity <= 0) {
+                                                return;
+                                              }
+
+                                              final updatedProduct = widget
+                                                  .product
+                                                  .copyWith(
+                                                    price: _currentPrice,
+                                                  );
+
+                                              context
+                                                  .read<CartCubit>()
+                                                  .buyNow(
+                                                    updatedProduct,
+                                                    color: _selectedColor,
+                                                    size: _selectedSize,
+                                                    quantity: _quantity,
+                                                  );
+
+                                              context.push('/cart/checkout');
+                                            },
                                     ),
                                   ),
                                 ),
